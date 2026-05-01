@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
+    "C": {
+      "item": "tfmg:steel_cogwheel"
+    },
     "M": {
       "item": "tfmg:steel_mechanism"
     },
     "S": {
       "item": "tfmg:screwdriver"
-    },
-    "C": {
-      "item": "tfmg:steel_cogwheel"
     }
   },
   "pattern": [
@@ -18,7 +18,7 @@
     "SCS"
   ],
   "result": {
-    "item": "fix_tfmgcontroller:engine_controller_setting"
+    "count": 1,
+    "id": "fix_tfmgcontroller:engine_controller_setting"
   }
 }
-

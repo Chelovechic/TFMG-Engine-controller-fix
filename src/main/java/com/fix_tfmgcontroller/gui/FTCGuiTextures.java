@@ -7,15 +7,11 @@ import net.createmod.catnip.gui.element.ScreenElement;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 public enum FTCGuiTextures implements ScreenElement {
-
-    ENGINE_CONTROLLER_SETTING("engine_controller_setting", 173, 205),
-    ;
-
-    public static final int FONT_COLOR = 0x575F7A;
+    ENGINE_CONTROLLER_SETTING(FixTFMGController.MOD_ID, "engine_controller_setting", 173, 161);
 
     public final ResourceLocation location;
     public final int width;
@@ -23,20 +19,12 @@ public enum FTCGuiTextures implements ScreenElement {
     public final int startX;
     public final int startY;
 
-    FTCGuiTextures(String location, int width, int height) {
-        this(location, 0, 0, width, height);
-    }
-
-    FTCGuiTextures(int startX, int startY) {
-        this("icons", startX * 16, startY * 16, 16, 16);
-    }
-
-    FTCGuiTextures(String location, int startX, int startY, int width, int height) {
-        this(FixTFMGController.MODID, location, startX, startY, width, height);
+    FTCGuiTextures(String namespace, String location, int width, int height) {
+        this(namespace, location, 0, 0, width, height);
     }
 
     FTCGuiTextures(String namespace, String location, int startX, int startY, int width, int height) {
-        this.location = new ResourceLocation(namespace, "textures/gui/" + location + ".png");
+        this.location = ResourceLocation.fromNamespaceAndPath(namespace, "textures/gui/" + location + ".png");
         this.width = width;
         this.height = height;
         this.startX = startX;
@@ -54,10 +42,8 @@ public enum FTCGuiTextures implements ScreenElement {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void render(GuiGraphics graphics, int x, int y, Color c) {
+    public void render(GuiGraphics graphics, int x, int y, Color color) {
         bind();
-        UIRenderHelper.drawColoredTexture(graphics, c, x, y, startX, startY, width, height);
+        UIRenderHelper.drawColoredTexture(graphics, color, x, y, startX, startY, width, height);
     }
-
 }
-

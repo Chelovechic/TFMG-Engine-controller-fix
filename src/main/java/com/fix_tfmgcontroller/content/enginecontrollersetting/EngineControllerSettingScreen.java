@@ -1,66 +1,67 @@
 package com.fix_tfmgcontroller.content.enginecontrollersetting;
 
+import com.fix_tfmgcontroller.TFMGEngineControllerFixConfig;
 import com.fix_tfmgcontroller.gui.FTCGuiTextures;
+import com.fix_tfmgcontroller.network.UpdateGearRatiosPayload;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.widget.IconButton;
 import com.simibubi.create.foundation.gui.widget.ScrollInput;
-import com.simibubi.create.foundation.utility.CreateLang;
+import net.createmod.catnip.platform.CatnipServices;
 import net.createmod.catnip.gui.AbstractSimiScreen;
-import net.createmod.catnip.gui.element.GuiGameElement;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Locale;
+
 public class EngineControllerSettingScreen extends AbstractSimiScreen {
-
-    private ItemStack itemStack;
     private final FTCGuiTextures background = FTCGuiTextures.ENGINE_CONTROLLER_SETTING;
+    private final ItemStack previewStack;
+    private final InteractionHand hand;
+
+    private static final int ROW_HEIGHT = 18;
+    private static final int START_Y = 6;
+    private static final int RATIO_INPUT_X = 30;
+    private static final int RATIO_INPUT_WIDTH = 56;
+    private static final int BOTTOM_BUTTON_Y_OFFSET = 24;
+    private static final int CONFIRM_BUTTON_X_OFFSET = 107;
+
+    private final ScrollInput[] gearInputs = new ScrollInput[7];
+    private final int[] editedRatios = new int[7];
+
     private IconButton confirmButton;
+    private RedIconButton functionsToggleButton;
+    private boolean functionsDisabled;
 
-    private ScrollInput gearRInput;
-    private ScrollInput gear1Input;
-    private ScrollInput gear2Input;
-    private ScrollInput gear3Input;
-    private ScrollInput gear4Input;
-    private ScrollInput gear5Input;
-    private ScrollInput gear6Input;
+    public EngineControllerSettingScreen(ItemStack stack, InteractionHand hand) {
+        super(Component.translatable("gui.fix_tfmgcontroller.engine_controller_setting.title"));
+        this.previewStack = stack.copy();
+        this.hand = hand;
 
-    private int gearR = -30;
-    private int gear1 = 20;
-    private int gear2 = 40;
-    private int gear3 = 60;
-    private int gear4 = 80;
-    private int gear5 = 100;
-    private int gear6 = 120;
-
-    private boolean functionsDisabled = false;
-    private IconButton functionsToggleButton;
-
-    public EngineControllerSettingScreen(ItemStack stack) {
-        super(CreateLang.translateDirect("gui.engine_controller_setting.title"));
-        this.itemStack = stack;
-        
-        if (stack.hasTag()) {
-            CompoundTag nbt = stack.getTag();
-            if (nbt.contains("GearRatios")) {
-                CompoundTag ratios = nbt.getCompound("GearRatios");
-                gearR = ratios.getInt("R");
-                gear1 = ratios.getInt("1");
-                gear2 = ratios.getInt("2");
-                gear3 = ratios.getInt("3");
-                gear4 = ratios.getInt("4");
-                gear5 = ratios.getInt("5");
-                gear6 = ratios.getInt("6");
-            }
-            if (nbt.contains("FunctionsDisabled")) {
-                functionsDisabled = nbt.getBoolean("FunctionsDisabled");
-            }
+        GearRatios ratios = GearRatios.DEFAULT;
+        if (EngineControllerSettingItemData.hasSettings(stack)) {
+            ratios = EngineControllerSettingItemData.readRatios(stack);
+            functionsDisabled = EngineControllerSettingItemData.readFunctionsDisabled(stack);
         }
+        if (!TFMGEngineControllerFixConfig.additionalFunctionsEnabled()) {
+            functionsDisabled = false;
+        }
+
+        editedRatios[0] = Math.round(ratios.reverse() * 100.0F);
+        editedRatios[1] = Math.round(ratios.first() * 100.0F);
+        editedRatios[2] = Math.round(ratios.second() * 100.0F);
+        editedRatios[3] = Math.round(ratios.third() * 100.0F);
+        editedRatios[4] = Math.round(ratios.fourth() * 100.0F);
+        editedRatios[5] = Math.round(ratios.fifth() * 100.0F);
+        editedRatios[6] = Math.round(ratios.sixth() * 100.0F);
     }
 
-    public static void open(ItemStack stack) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new EngineControllerSettingScreen(stack));
+    public static void open(ItemStack stack, InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new EngineControllerSettingScreen(stack, hand));
     }
 
     @Override
@@ -71,144 +72,140 @@ public class EngineControllerSettingScreen extends AbstractSimiScreen {
 
         int x = guiLeft;
         int y = guiTop;
-        int rowHeight = 22;
-        int startY = y + 20;
 
-        gearRInput = new ScrollInput(x + 58, startY, 58, 18)
-                .calling(state -> gearR = state)
-                .withRange(-400, -10)
-                .setState(gearR)
-                .titled(Component.literal("R: "));
-        addRenderableWidget(gearRInput);
+        for (int i = 0; i < 7; i++) {
+            int index = i;
+            int rowY = y + START_Y + ROW_HEIGHT * i;
 
-        gear1Input = new ScrollInput(x + 58, startY + rowHeight, 58, 18)
-                .calling(state -> gear1 = state)
-                .withRange(10, 400)
-                .setState(gear1)
-                .titled(Component.literal("1: "));
-        addRenderableWidget(gear1Input);
+            ScrollInput input = new CompactScrollInput(x + RATIO_INPUT_X, rowY + 2, RATIO_INPUT_WIDTH, 14)
+                    .calling(state -> editedRatios[index] = state)
+                    .withRange(
+                            i == 0 ? -TFMGEngineControllerFixConfig.maxRationPercent() : 10,
+                            i == 0 ? 0 : TFMGEngineControllerFixConfig.maxRationPercent() + 1
+                    )
+                    .withShiftStep(10)
+                    .setState(editedRatios[i]);
+            gearInputs[i] = input;
+            addRenderableWidget(input);
+        }
 
-        gear2Input = new ScrollInput(x + 58, startY + rowHeight * 2, 58, 18)
-                .calling(state -> gear2 = state)
-                .withRange(10, 400)
-                .setState(gear2)
-                .titled(Component.literal("2: "));
-        addRenderableWidget(gear2Input);
+        int bottomY = y + background.height - BOTTOM_BUTTON_Y_OFFSET;
 
-        gear3Input = new ScrollInput(x + 58, startY + rowHeight * 3, 58, 18)
-                .calling(state -> gear3 = state)
-                .withRange(10, 400)
-                .setState(gear3)
-                .titled(Component.literal("3: "));
-        addRenderableWidget(gear3Input);
-
-        gear4Input = new ScrollInput(x + 58, startY + rowHeight * 4, 58, 18)
-                .calling(state -> gear4 = state)
-                .withRange(10, 400)
-                .setState(gear4)
-                .titled(Component.literal("4: "));
-        addRenderableWidget(gear4Input);
-
-        gear5Input = new ScrollInput(x + 58, startY + rowHeight * 5, 58, 18)
-                .calling(state -> gear5 = state)
-                .withRange(10, 400)
-                .setState(gear5)
-                .titled(Component.literal("5: "));
-        addRenderableWidget(gear5Input);
-
-        gear6Input = new ScrollInput(x + 58, startY + rowHeight * 6, 58, 18)
-                .calling(state -> gear6 = state)
-                .withRange(10, 400)
-                .setState(gear6)
-                .titled(Component.literal("6: "));
-        addRenderableWidget(gear6Input);
-
-        functionsToggleButton = new IconButton(x + 10, y + background.height - 30, 
-                functionsDisabled ? AllIcons.I_DISABLE : AllIcons.I_ACTIVE);
+        functionsToggleButton = new RedIconButton(
+                x + background.width - CONFIRM_BUTTON_X_OFFSET - 20,
+                bottomY,
+                functionsDisabled ? AllIcons.I_DISABLE : AllIcons.I_ACTIVE
+        );
+        functionsToggleButton.setRed(functionsDisabled);
         functionsToggleButton.withCallback(() -> {
             functionsDisabled = !functionsDisabled;
             updateFunctionsButtonIcon();
         });
+        functionsToggleButton.visible = TFMGEngineControllerFixConfig.additionalFunctionsEnabled();
+        functionsToggleButton.active = TFMGEngineControllerFixConfig.additionalFunctionsEnabled();
         addRenderableWidget(functionsToggleButton);
 
-        confirmButton = new IconButton(x + background.width - 33, y + background.height - 24, AllIcons.I_CONFIRM);
+        confirmButton = new IconButton(x + background.width - CONFIRM_BUTTON_X_OFFSET,
+                bottomY, AllIcons.I_CONFIRM);
         confirmButton.withCallback(this::onClose);
         addRenderableWidget(confirmButton);
     }
 
     private void updateFunctionsButtonIcon() {
         functionsToggleButton.setIcon(functionsDisabled ? AllIcons.I_DISABLE : AllIcons.I_ACTIVE);
+        functionsToggleButton.setRed(functionsDisabled);
     }
 
     @Override
     protected void renderWindow(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         int x = guiLeft;
         int y = guiTop;
-        int rowHeight = 22;
 
         background.render(graphics, x, y);
 
-        GuiGameElement.of(itemStack)
-                .at(x + background.width + 6, y + background.height - 56, -200)
-                .render(graphics);
+        graphics.renderItem(previewStack, x + background.width + 10, y + background.height - 54);
+        graphics.renderItemDecorations(font, previewStack, x + background.width + 10, y + background.height - 54);
 
-        int startY = y + 24;
-        graphics.drawString(font, "R:", x + 30, startY, 0x5B5B5B, false);
-        graphics.drawString(font, "1:", x + 30, startY + rowHeight, 0x5B5B5B, false);
-        graphics.drawString(font, "2:", x + 30, startY + rowHeight * 2, 0x5B5B5B, false);
-        graphics.drawString(font, "3:", x + 30, startY + rowHeight * 3, 0x5B5B5B, false);
-        graphics.drawString(font, "4:", x + 30, startY + rowHeight * 4, 0x5B5B5B, false);
-        graphics.drawString(font, "5:", x + 30, startY + rowHeight * 5, 0x5B5B5B, false);
-        graphics.drawString(font, "6:", x + 30, startY + rowHeight * 6, 0x5B5B5B, false);
+        for (int i = 0; i < 7; i++) {
+            int rowY = y + START_Y + ROW_HEIGHT * i;
+            String ratioText = formatRatio(gearInputs[i].getState());
+            int ratioX = x + RATIO_INPUT_X + (RATIO_INPUT_WIDTH - font.width(ratioText)) / 2;
+            graphics.drawString(font, ratioText, ratioX, rowY + 5, getRatioColor(gearInputs[i].getState()), false);
+        }
 
-        graphics.drawString(font, String.format("%.2f", gearRInput.getState() / 100.0f), x + 120, startY, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear1Input.getState() / 100.0f), x + 120, startY + rowHeight, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear2Input.getState() / 100.0f), x + 120, startY + rowHeight * 2, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear3Input.getState() / 100.0f), x + 120, startY + rowHeight * 3, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear4Input.getState() / 100.0f), x + 120, startY + rowHeight * 4, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear5Input.getState() / 100.0f), x + 120, startY + rowHeight * 5, 0xFFFFFF, false);
-        graphics.drawString(font, String.format("%.2f", gear6Input.getState() / 100.0f), x + 120, startY + rowHeight * 6, 0xFFFFFF, false);
-
-        int buttonY = y + background.height - 30;
-        graphics.drawString(font, functionsDisabled ? "Функции: OFF" : "Функции: ON", x + 30, buttonY + 3, functionsDisabled ? 0xFF5555 : 0x55FF55, false);
     }
 
     @Override
     public void removed() {
-        CompoundTag ratios = new CompoundTag();
-        ratios.putInt("R", gearRInput.getState());
-        ratios.putInt("1", gear1Input.getState());
-        ratios.putInt("2", gear2Input.getState());
-        ratios.putInt("3", gear3Input.getState());
-        ratios.putInt("4", gear4Input.getState());
-        ratios.putInt("5", gear5Input.getState());
-        ratios.putInt("6", gear6Input.getState());
-        
         if (minecraft != null && minecraft.player != null) {
-            net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            boolean finalFunctionsDisabled = TFMGEngineControllerFixConfig.additionalFunctionsEnabled() && functionsDisabled;
+            GearRatios ratios = new GearRatios(
+                    gearInputs[0].getState() / 100.0F,
+                    gearInputs[1].getState() / 100.0F,
+                    gearInputs[2].getState() / 100.0F,
+                    gearInputs[3].getState() / 100.0F,
+                    gearInputs[4].getState() / 100.0F,
+                    gearInputs[5].getState() / 100.0F,
+                    gearInputs[6].getState() / 100.0F
+            );
+
             ItemStack handStack = minecraft.player.getItemInHand(hand);
-            
-            if (handStack.getItem() == itemStack.getItem()) {
-                CompoundTag nbt = handStack.getOrCreateTag();
-                nbt.put("GearRatios", ratios);
-                nbt.putBoolean("FunctionsDisabled", functionsDisabled);
+            if (!handStack.isEmpty()) {
+                EngineControllerSettingItemData.write(handStack, ratios, finalFunctionsDisabled);
                 minecraft.player.setItemInHand(hand, handStack);
-                com.fix_tfmgcontroller.network.FTCPackets.getChannel().sendToServer(new UpdateGearRatiosPacket(ratios, functionsDisabled));
-            } else {
-                hand = net.minecraft.world.InteractionHand.OFF_HAND;
-                handStack = minecraft.player.getItemInHand(hand);
-                if (handStack.getItem() == itemStack.getItem()) {
-                    CompoundTag nbt = handStack.getOrCreateTag();
-                    nbt.put("GearRatios", ratios);
-                    nbt.putBoolean("FunctionsDisabled", functionsDisabled);
-                    minecraft.player.setItemInHand(hand, handStack);
-                    
-                    com.fix_tfmgcontroller.network.FTCPackets.getChannel().sendToServer(new UpdateGearRatiosPacket(ratios, functionsDisabled));
-                }
+
+                CatnipServices.NETWORK.sendToServer(new UpdateGearRatiosPayload(ratios.toItemTag(), finalFunctionsDisabled, hand == InteractionHand.MAIN_HAND));
             }
         }
-        
+
         super.removed();
     }
-}
 
+    private static String formatRatio(int rawValue) {
+        return String.format(Locale.ROOT, "%.2fx", rawValue / 100.0f);
+    }
+
+    private static int getRatioColor(int value) {
+        if (value == 0) {
+            return 0x9A9A9A;
+        }
+        return value < 0 ? 0xD97373 : 0xFFFFFF;
+    }
+
+    private static class CompactScrollInput extends ScrollInput {
+        public CompactScrollInput(int x, int y, int width, int height) {
+            super(x, y, width, height);
+            title = null;
+            updateTooltip();
+        }
+
+        @Override
+        protected void updateTooltip() {
+            toolTip.clear();
+        }
+    }
+
+    private static class RedIconButton extends IconButton {
+        private boolean red;
+
+        public RedIconButton(int x, int y, net.createmod.catnip.gui.element.ScreenElement icon) {
+            super(x, y, icon);
+        }
+
+        public void setRed(boolean red) {
+            this.red = red;
+            this.green = !red;
+        }
+
+        @Override
+        protected void drawBg(GuiGraphics graphics, AllGuiTextures button) {
+            if (red && button == AllGuiTextures.BUTTON) {
+                RenderSystem.setShaderColor(1.0F, 0.35F, 0.35F, 1.0F);
+                super.drawBg(graphics, button);
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                return;
+            }
+            super.drawBg(graphics, button);
+        }
+    }
+}

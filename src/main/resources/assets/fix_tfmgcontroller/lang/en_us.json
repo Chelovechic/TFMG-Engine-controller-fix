@@ -1,7 +1,14 @@
 {
-  "itemGroup.fix_tfmgcontroller.main": "Fix TFMG Controller",
   "item.fix_tfmgcontroller.engine_controller_setting": "Engine Controller Setting",
-  "gui.engine_controller_setting.title": "Engine Controller Settings",
-  "message.fix_tfmgcontroller.engine_running": "Turn off the engine first syka."
+  "gui.fix_tfmgcontroller.engine_controller_setting.title": "Engine Controller Settings",
+  "gui.fix_tfmgcontroller.functions_enabled": "Functions: ON",
+  "gui.fix_tfmgcontroller.functions_disabled": "Functions: OFF",
+  "message.fix_tfmgcontroller.controller_not_connected": "The controller is not connected to an engine.",
+  "message.fix_tfmgcontroller.engine_not_found": "The linked engine was not found.",
+  "message.fix_tfmgcontroller.engine_running": "Turn the engine off before applying settings.",
+  "message.fix_tfmgcontroller.failed_to_get_engine_controller": "Failed to access the engine controller block entity.",
+  "message.fix_tfmgcontroller.no_changes": "These settings are already applied.",
+  "message.fix_tfmgcontroller.settings_applied": "Controller settings applied.",
+  "message.fix_tfmgcontroller.settings_not_found": "Open the setting item first and save the desired ratios.",
+  "itemGroup.fix_tfmgcontroller.main": "Fix TFMG Controller"
 }
-

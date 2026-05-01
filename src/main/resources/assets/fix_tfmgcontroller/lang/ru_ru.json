@@ -1,7 +1,14 @@
 {
-  "itemGroup.fix_tfmgcontroller.main": "TFMG controller fix",
-  "item.fix_tfmgcontroller.engine_controller_setting": "Настройщик контроллера",
-  "gui.engine_controller_setting.title": "Настройки контроллера",
-  "message.fix_tfmgcontroller.engine_running": "Сначала выключите двигатель."
+  "item.fix_tfmgcontroller.engine_controller_setting": "Настройщик контроллера двигателя",
+  "gui.fix_tfmgcontroller.engine_controller_setting.title": "Настройки контроллера двигателя",
+  "gui.fix_tfmgcontroller.functions_enabled": "Функции: ВКЛ",
+  "gui.fix_tfmgcontroller.functions_disabled": "Функции: ВЫКЛ",
+  "message.fix_tfmgcontroller.controller_not_connected": "Контроллер не подключен к двигателю.",
+  "message.fix_tfmgcontroller.engine_not_found": "Связанный двигатель не найден.",
+  "message.fix_tfmgcontroller.engine_running": "Перед применением настроек выключите двигатель.",
+  "message.fix_tfmgcontroller.failed_to_get_engine_controller": "Не удалось получить блок-сущность двигателя.",
+  "message.fix_tfmgcontroller.no_changes": "Эти настройки уже применены.",
+  "message.fix_tfmgcontroller.settings_applied": "Настройки контроллера применены.",
+  "message.fix_tfmgcontroller.settings_not_found": "Сначала откройте предмет и сохраните нужные передаточные числа.",
+  "itemGroup.fix_tfmgcontroller.main": "Fix TFMG Controller"
 }
-
