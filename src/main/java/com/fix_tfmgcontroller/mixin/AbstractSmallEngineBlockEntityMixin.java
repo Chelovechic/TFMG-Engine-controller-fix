@@ -6,7 +6,6 @@ import com.drmangotea.tfmg.content.engines.upgrades.TransmissionUpgrade;
 import com.drmangotea.tfmg.content.engines.engine_controller.EngineControllerBlockEntity;
 import com.drmangotea.tfmg.registry.TFMGDataComponents;
 import com.simibubi.create.infrastructure.config.AllConfigs;
-import com.fix_tfmgcontroller.FixTFMGController;
 import com.fix_tfmgcontroller.api.BoundControllerAccess;
 import com.fix_tfmgcontroller.api.EngineSettingsAccess;
 import com.fix_tfmgcontroller.content.enginecontrollersetting.GearRatios;
@@ -172,8 +171,6 @@ public abstract class AbstractSmallEngineBlockEntityMixin extends com.drmangotea
             controllerPosLong = fix_tfmgcontroller$pendingTransmissionControllerPosLong;
         }
         if (controllerPosLong == null || controllerPosLong == 0L) {
-            FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] Transmission inserted but POSITION is missing/0. enginePos={}, stack={}",
-                    ((AbstractSmallEngineBlockEntity) (Object) this).getBlockPos(), itemStack);
             return;
         }
 
@@ -193,11 +190,6 @@ public abstract class AbstractSmallEngineBlockEntityMixin extends com.drmangotea
             engineControllerBE.updateShift();
             engineControllerBE.setChanged();
             engineControllerBE.sendData();
-            FixTFMGController.LOGGER.info("[fix_tfmgcontroller] Linked engine {} to controller {} via Transmission insertion",
-                    engineControllerBE.enginePos, controllerPos);
-        } else {
-            FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] Transmission insertion: controller BE not found at {} (engine {})",
-                    controllerPos, ((AbstractSmallEngineBlockEntity) (Object) this).getBlockPos());
         }
         controllerBe.setChanged();
         controllerBe.sendData();

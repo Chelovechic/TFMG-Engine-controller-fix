@@ -2,7 +2,6 @@ package com.fix_tfmgcontroller.mixin;
 
 import com.drmangotea.tfmg.content.engines.engine_controller.EngineControllerBlockEntity;
 import com.drmangotea.tfmg.content.engines.types.AbstractSmallEngineBlockEntity;
-import com.fix_tfmgcontroller.FixTFMGController;
 import com.fix_tfmgcontroller.api.EngineSettingsAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -25,15 +24,11 @@ public abstract class EngineControllerBlockEntityMixin {
     @Shadow public abstract void updateShift();
     @Shadow public boolean engineStarted;
 
-    @Unique
-    private long fix_tfmgcontroller$lastMissingEngineLogTick = -200L;
-
     @Inject(method = "read", at = @At("TAIL"))
     private void fix_tfmgcontroller$fixMissingEnginePos(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
         if (!compound.contains("EnginePos")) {
             enginePos = null;
             engine = null;
-            FixTFMGController.LOGGER.info("[fix_tfmgcontroller] Controller read without EnginePos tag. Link cleared.");
             return;
         }
 
@@ -41,7 +36,6 @@ public abstract class EngineControllerBlockEntityMixin {
         if (enginePos != null && enginePos.asLong() == 0L) {
             EngineControllerBlockEntity self = (EngineControllerBlockEntity) (Object) this;
             if (self.getLevel() == null || !(self.getLevel().getBlockEntity(enginePos) instanceof AbstractSmallEngineBlockEntity)) {
-                FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] Controller {} loaded stale EnginePos=0. Link cleared.", self.getBlockPos());
                 enginePos = null;
                 engine = null;
             }
@@ -53,11 +47,6 @@ public abstract class EngineControllerBlockEntityMixin {
         EngineControllerBlockEntity self = (EngineControllerBlockEntity) (Object) this;
         AbstractSmallEngineBlockEntity resolvedEngine = fix_tfmgcontroller$resolveEngine();
         if (resolvedEngine == null) {
-            if (self.getLevel() == null || self.getLevel().getGameTime() - fix_tfmgcontroller$lastMissingEngineLogTick > 40) {
-                fix_tfmgcontroller$lastMissingEngineLogTick = self.getLevel() != null ? self.getLevel().getGameTime() : fix_tfmgcontroller$lastMissingEngineLogTick;
-                FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] updateEngine failed: no engine linked. controllerPos={}, enginePos={}, accelerationRate={}, started={}",
-                        self.getBlockPos(), enginePos, accelerationRate, engineStarted);
-            }
             ci.cancel();
             return;
         }
@@ -66,8 +55,6 @@ public abstract class EngineControllerBlockEntityMixin {
         controller.engineController = self.getBlockPos();
         controller.highestSignal = accelerationRate / 15.0F;
         controller.updateRotation();
-        FixTFMGController.LOGGER.info("[fix_tfmgcontroller] updateEngine ok: controllerPos={}, enginePos={}, accelerationRate={}, highestSignal={}",
-                self.getBlockPos(), resolvedEngine.getBlockPos(), accelerationRate, controller.highestSignal);
         ci.cancel();
     }
 
@@ -76,8 +63,6 @@ public abstract class EngineControllerBlockEntityMixin {
         EngineControllerBlockEntity self = (EngineControllerBlockEntity) (Object) this;
         AbstractSmallEngineBlockEntity resolvedEngine = fix_tfmgcontroller$resolveEngine();
         if (resolvedEngine == null) {
-            FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] updateShift failed: no engine linked. controllerPos={}, shift={}, clutch={}",
-                    self.getBlockPos(), shift, clutch);
             ci.cancel();
             return;
         }
@@ -92,8 +77,6 @@ public abstract class EngineControllerBlockEntityMixin {
                 tailEngine.updateGeneratedRotation();
             }
         }
-        FixTFMGController.LOGGER.info("[fix_tfmgcontroller] updateShift ok: controllerPos={}, enginePos={}, shift={}, clutch={}",
-                self.getBlockPos(), resolvedEngine.getBlockPos(), shift, clutch);
         ci.cancel();
     }
 
@@ -106,11 +89,6 @@ public abstract class EngineControllerBlockEntityMixin {
             controller.highestSignal = 0;
             controller.engineController = null;
             controller.updateGeneratedRotation();
-            FixTFMGController.LOGGER.info("[fix_tfmgcontroller] disconnectEngine ok: controllerPos={}, enginePos={}",
-                    self.getBlockPos(), resolvedEngine.getBlockPos());
-        } else {
-            FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] disconnectEngine without linked engine: controllerPos={}, enginePos={}",
-                    self.getBlockPos(), enginePos);
         }
         ci.cancel();
     }
@@ -153,21 +131,6 @@ public abstract class EngineControllerBlockEntityMixin {
         }
     }
 
-    @Inject(method = "toggleEngine", at = @At("HEAD"))
-    private void fix_tfmgcontroller$logToggleAttempt(CallbackInfo ci) {
-        EngineControllerBlockEntity self = (EngineControllerBlockEntity) (Object) this;
-        // No force-scanning here anymore (lag source). If not linked, logs will show it.
-        FixTFMGController.LOGGER.info("[fix_tfmgcontroller] toggleEngine pressed: controllerPos={}, prevStarted={}, accelerationRate={}, enginePos={}",
-                self.getBlockPos(), engineStarted, accelerationRate, enginePos);
-    }
-
-    @Inject(method = "toggleEngine", at = @At("TAIL"))
-    private void fix_tfmgcontroller$logToggleResult(CallbackInfo ci) {
-        EngineControllerBlockEntity self = (EngineControllerBlockEntity) (Object) this;
-        FixTFMGController.LOGGER.info("[fix_tfmgcontroller] toggleEngine result: controllerPos={}, newStarted={}, accelerationRate={}, resolvedEngine={}",
-                self.getBlockPos(), engineStarted, accelerationRate, fix_tfmgcontroller$resolveEngine() != null);
-    }
-
     @Inject(method = "tickBraking", at = @At("HEAD"), cancellable = true)
     private void fix_tfmgcontroller$disableBrakeWhenFunctionsDisabled(CallbackInfo ci) {
         if (fix_tfmgcontroller$functionsDisabled()) {
@@ -207,17 +170,5 @@ public abstract class EngineControllerBlockEntityMixin {
 
         engine = null;
         return null;
-    }
-
-    @Unique
-    private void fix_tfmgcontroller$linkControllerToEngine(EngineControllerBlockEntity self, AbstractSmallEngineBlockEntity discovered) {
-        AbstractSmallEngineBlockEntity controllerBe = discovered.getControllerBE();
-        controllerBe.engineController = self.getBlockPos();
-        self.enginePos = discovered.getBlockPos();
-        self.engine = discovered;
-        controllerBe.setChanged();
-        controllerBe.sendData();
-        self.setChanged();
-        self.sendData();
     }
 }

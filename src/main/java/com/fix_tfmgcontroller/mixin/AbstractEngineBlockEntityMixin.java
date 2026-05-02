@@ -1,7 +1,6 @@
 package com.fix_tfmgcontroller.mixin;
 
 import com.drmangotea.tfmg.content.engines.base.AbstractEngineBlockEntity;
-import com.fix_tfmgcontroller.FixTFMGController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -22,14 +21,11 @@ public abstract class AbstractEngineBlockEntityMixin {
             BlockPos restoredPos = BlockPos.of(compound.getLong("EngineController"));
             if (restoredPos.asLong() == 0L) {
                 this.engineController = null;
-                FixTFMGController.LOGGER.warn("[fix_tfmgcontroller] Cleared stale engineController=0 during engine read.");
             } else {
                 this.engineController = restoredPos;
-                FixTFMGController.LOGGER.info("[fix_tfmgcontroller] Restored engineController link: {}", restoredPos);
             }
         } else {
             this.engineController = null;
-            FixTFMGController.LOGGER.info("[fix_tfmgcontroller] Engine read without EngineController tag. Link cleared.");
         }
     }
 }
